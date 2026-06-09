@@ -4,47 +4,63 @@
 
 Make sure you have Python 3.9 or above. It is recommended to use a virtual environment:
 
+```bash
 python -m venv venv
 venv\Scripts\activate
+```
 
 Then install the dependencies:
 
+```bash
 pip install pypdf sentence-transformers numpy faiss-cpu
+```
 
+---
 
 ## How to run locally
 
-First put your PDF files inside the data folder.
+First put your PDF files inside the `data` folder.
 
-To classify documents and extract structured data run:
+**Step 1 — Classify documents and extract structured data:**
+```bash
 python main.py
+```
+This saves the results to `output.json` automatically.
 
-This saves the results to output.json automatically.
-
-To search documents by meaning run:
+**Step 2 — Search documents by meaning:**
+```bash
 python search.py
-
+```
 The first run will download the embedding model (~90MB). After that it works fully offline.
 
-To run the optional local question answering workflow run:
-python QA_local.py
-
-This uses flan-t5-base (~300MB, downloads on first run) to answer questions based on the retrieved documents. It requires transformers and torch to be installed:
+**Step 3 (Optional) — Local question answering:**
+```bash
 pip install transformers torch
+python QA_local.py
+```
+Uses flan-t5-base (~300MB, downloads on first run) to answer questions based on the retrieved documents.
 
-To run the full UI with all stages in one place run:
-```python app.py```
-
-This opens a browser with three tabs: Pipeline (run all stages with live output), Search (semantic search), and QA (ask questions answered by the local LLM). Requires gradio:
+**Step 4 (Optional) — Full UI with all stages:**
+```bash
 pip install gradio
+python app.py
+```
+Opens a browser with three tabs: Pipeline (live output of all stages), Search, and QA.
 
+---
 
 ## Libraries and methods used
 
-pypdf is used to read and extract text from PDF files.
+| Library | Purpose |
+|---|---|
+| `pypdf` | Extract text from PDF files |
+| `sentence-transformers` | Encode documents and queries into vectors |
+| `faiss-cpu` | Index vectors and run fast similarity search |
+| `transformers` + `torch` | Local LLM (flan-t5-base) for question answering |
+| `gradio` | Optional browser UI |
 
-sentence-transformers with the all-MiniLM-L6-v2 model is used to convert document text into vectors for semantic search. faiss-cpu is used to index those vectors and run fast similarity search. At query time the query is encoded into a vector and faiss finds the closest document vectors using L2 distance.
+**Classification** uses keyword matching on extracted text. Each document is checked for category-specific terms like `invoice`, `account number`, or `experience` to assign it a class.
 
-Classification is done using keyword matching on the extracted text. Each document is checked for category-specific terms like invoice, account number, or experience to assign it a class.
+**Field extraction** uses line-by-line key-value parsing. Numeric fields like `total_amount` and `experience_years` are cast to their correct types (float and int).
 
-Field extraction uses line-by-line key-value parsing. Numeric fields like total_amount and experience_years are converted to their proper types (float and int).
+**Semantic search** encodes all documents once using `all-MiniLM-L6-v2` (384-dimensional embeddings). At query time the query is encoded into the same space and FAISS finds the closest documents using L2 distance.
